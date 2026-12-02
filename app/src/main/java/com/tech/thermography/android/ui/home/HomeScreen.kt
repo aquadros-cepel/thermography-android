@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.*
@@ -24,7 +28,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.tech.thermography.android.data.local.entity.ThermographicRecord
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
+import com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus
+import com.tech.thermography.android.navigation.DeviceUtils
 import com.tech.thermography.android.navigation.NavBarItems
 import com.tech.thermography.android.navigation.NavRoutes
 import java.io.File
@@ -122,9 +129,10 @@ fun HomeScreen(
         HorizontalDivider()
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Título da seção
+        // Título da seção com quantidade de registros
+        val totalRecords = recentRecords.size
         Text(
-            text = "Últimos Registros de Inspeção Termográfica",
+            text = "Últimos Registros de Inspeção Termográfica ($totalRecords)",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
@@ -214,6 +222,7 @@ private fun RecentRecordCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val isTablet = DeviceUtils.isTablet(context)
     val formatter = remember {
         DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.getDefault())
     }
@@ -236,6 +245,16 @@ private fun RecentRecordCard(
         ConditionType.HIGH_RISK -> Color(0xFFFF5722)
         ConditionType.IMMINENT_HIGH_RISK -> Color(0xFFB71C1C)
     }
+
+    // SCRUM-23: Sync status display (same logic as InspectionRecordDetailScreen)
+    val isSynced = item.record.syncStatus == RecordSyncStatus.SYNCED
+    val syncStatusText = if (isTablet) {
+        if (isSynced) "Sincronizado" else "Não sincronizado"
+    } else {
+        "Sync"
+    }
+    val syncStatusColor = if (isSynced) Color(0xFF81C784) else Color(0xFFFF8F00) // Green for synced, Amber for pending
+    val syncIcon = if (isSynced) Icons.Filled.CheckCircle else Icons.Filled.SyncProblem
 
     val imageUri = remember(item.thermogram) {
         val t = item.thermogram ?: return@remember null
@@ -305,7 +324,11 @@ private fun RecentRecordCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .background(conditionColor, shape = RoundedCornerShape(6.dp))
@@ -319,12 +342,46 @@ private fun RecentRecordCard(
                         )
                     }
                 }
+
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = dateText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                // Date on left, Sync status on right - same line
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Date - left aligned
+                    Text(
+                        text = dateText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    // Sync status - right aligned with light green background and padding
+                    Box(
+                        // modifier = Modifier
+                        //     .background(Color(0xFFCCCCCC), shape = 
+                        //     RoundedCornerShape(6.dp)) // Very light green
+                        //     .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = syncStatusText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = syncStatusColor,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Icon(
+                                imageVector = syncIcon,
+                                contentDescription = syncStatusText,
+                                tint = syncStatusColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
