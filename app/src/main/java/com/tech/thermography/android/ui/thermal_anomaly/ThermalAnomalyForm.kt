@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import com.tech.thermography.android.ui.components.AppOutlinedField
 import com.tech.thermography.android.ui.components.AppDatePickerField
 import com.tech.thermography.android.ui.components.AppExposedDropdownMenu
@@ -119,6 +120,8 @@ fun ThermalAnomalyForm(
     inspectionRecordId: UUID? = null,
     thermographicId: UUID? = null,
     navController: NavHostController? = null,
+    parentRecordId: UUID? = null,
+    initialType: ThermographicRecordType? = null,
     viewModel: ThermalAnomalyViewModel = hiltViewModel()
 ) {
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
@@ -127,13 +130,15 @@ fun ThermalAnomalyForm(
     var showCancelDialog by remember { mutableStateOf(false) }
 
     // Initialize form with initial IDs atomically to prevent race conditions
-    LaunchedEffect(plantId, equipmentId, inspectionRecordId, thermographicId) {
+    LaunchedEffect(plantId, equipmentId, inspectionRecordId, thermographicId, parentRecordId, initialType) {
         viewModel.onEvent(
             ThermalAnomalyEvent.InitialDataSelectedByIds(
                 plantId = plantId,
                 equipmentId = equipmentId,
                 inspectionRecordId = inspectionRecordId,
-                thermographicId = thermographicId
+                thermographicId = thermographicId,
+                parentRecordId = parentRecordId,
+                initialType = initialType
             )
         )
     }
@@ -163,8 +168,13 @@ fun ThermalAnomalyForm(
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CenterAlignedTopAppBar(
             title = {
-                val title = if (uiState.isEditing) "Editar Registro Termográfico" else "Novo Registro Termográfico"
-                Text(title)
+                // SCRUM-31: Show appropriate label based on type
+                val typeLabel = when (uiState.initialType) {
+                    ThermographicRecordType.ANOMALY_MONITORING -> "Termograma de Monitoramento"
+                    ThermographicRecordType.ANOMALY_DETECTED -> "Termograma da Anomalia"
+                    else -> if (uiState.isEditing) "Editar Registro Termográfico" else "Novo Registro Termográfico"
+                }
+                Text(typeLabel)
             },
             navigationIcon = {
                 IconButton(onClick = {

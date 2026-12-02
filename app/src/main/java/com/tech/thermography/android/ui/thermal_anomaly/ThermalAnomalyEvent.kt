@@ -8,6 +8,7 @@ import com.tech.thermography.android.data.local.entity.PlantEntity
 import com.tech.thermography.android.data.local.entity.ROIEntity
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
 import com.tech.thermography.android.data.local.entity.enumeration.PhaseType
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 
 sealed class ThermalAnomalyEvent {
     data class PlantSelected(val plant: PlantEntity) : ThermalAnomalyEvent()
@@ -35,6 +36,8 @@ sealed class ThermalAnomalyEvent {
         val equipmentId: java.util.UUID?,
         val inspectionRecordId: java.util.UUID?,
         val thermographicId: java.util.UUID?,
+        val parentRecordId: java.util.UUID? = null,
+        val initialType: ThermographicRecordType? = null
     ) : ThermalAnomalyEvent()
 
     // Thermogram events

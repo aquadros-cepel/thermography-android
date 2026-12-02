@@ -1,7 +1,7 @@
 package com.tech.thermography.android.data.remote.mapper
 
 import com.tech.thermography.android.data.local.dao.ThermographicRecordWithRelations
-import com.tech.thermography.android.data.local.entity.ThermographicRecord
+import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.remote.dto.ThermographicRecordCreateDTO
 import com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus
 import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
@@ -26,8 +26,8 @@ object ThermographicRecordMapper {
     private fun parseLocalDate(str: String?): LocalDate? =
         str?.let { LocalDate.parse(it) }
 
-    fun dtoToEntity(dto: ThermographicRecordCreateDTO): ThermographicRecord {
-        return ThermographicRecord(
+    fun dtoToEntity(dto: ThermographicRecordCreateDTO): ThermographicRecordEntity {
+        return ThermographicRecordEntity(
             id = dto.id,
             name = dto.name ?: "",
             type = parseType(dto.type),
@@ -58,7 +58,7 @@ object ThermographicRecordMapper {
     }
 
     fun entityToDto(
-        entity: ThermographicRecord,
+        entity: ThermographicRecordEntity,
         plant: PlantEntity?,
         thermogram: ThermogramEntity?,
         thermogramRef: ThermogramEntity?,

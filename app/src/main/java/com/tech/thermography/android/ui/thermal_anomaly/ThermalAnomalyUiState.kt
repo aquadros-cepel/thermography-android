@@ -8,6 +8,7 @@ import com.tech.thermography.android.data.local.entity.PlantEntity
 import com.tech.thermography.android.data.local.entity.ROIEntity
 import com.tech.thermography.android.data.local.entity.ThermogramEntity
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import java.util.UUID
 
 data class ThermalAnomalyUiState(
@@ -48,6 +49,10 @@ data class ThermalAnomalyUiState(
     val thermogramRefRois: List<ROIEntity> = emptyList(),
     val selectedRefRoi: ROIEntity? = null,
     val thermogramRefImageUri: Uri? = null,
+
+    // SCRUM-31: Monitoring fields
+    val parentRecordId: UUID? = null,
+    val initialType: ThermographicRecordType? = null,
 
     // UI state
     val isLoading: Boolean = false,

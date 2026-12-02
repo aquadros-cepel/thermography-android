@@ -26,7 +26,7 @@ import com.tech.thermography.android.data.local.util.Converters
         InspectionRecordGroupEquipmentEntity::class,
         ThermogramEntity::class,
         ROIEntity::class,
-        ThermographicRecord::class,
+        ThermographicRecordEntity::class,
         RiskPeriodicityDeadlineEntity::class,
         RiskRecommendationTranslationEntity::class,
         SyncEntityState::class

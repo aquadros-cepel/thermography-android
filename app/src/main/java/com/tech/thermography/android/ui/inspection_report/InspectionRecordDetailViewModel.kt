@@ -28,7 +28,7 @@ import javax.inject.Inject
 
 // Wrapper to combine link entity with loaded equipment entity
 data class DisplayAnomaly(
-    val record: com.tech.thermography.android.data.local.entity.ThermographicRecord,
+    val record: com.tech.thermography.android.data.local.entity.ThermographicRecordEntity,
     val componentName: String?
 )
 
