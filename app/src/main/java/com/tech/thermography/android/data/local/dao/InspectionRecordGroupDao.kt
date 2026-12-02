@@ -33,6 +33,9 @@ interface InspectionRecordGroupDao {
     
     @Update
     suspend fun updateInspectionRecordGroup(group: InspectionRecordGroupEntity)
+
+    @Query("UPDATE inspection_record_group SET finished = :finished, finishedAt = :finishedAt, syncStatus = :syncStatus WHERE id = :id")
+    suspend fun updateFinishedAndSyncStatus(id: UUID, finished: Boolean?, finishedAt: java.time.Instant?, syncStatus: com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus)
     
     @Delete
     suspend fun deleteInspectionRecordGroup(group: InspectionRecordGroupEntity)

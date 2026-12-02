@@ -28,9 +28,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.tech.thermography.android.data.local.entity.ThermographicRecord
+import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
 import com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import com.tech.thermography.android.navigation.DeviceUtils
 import com.tech.thermography.android.navigation.NavBarItems
 import com.tech.thermography.android.navigation.NavRoutes
@@ -231,6 +232,9 @@ private fun RecentRecordCard(
             .atZone(ZoneId.systemDefault())
             .format(formatter)
     }
+    val nextMonitoringText = remember(item.record.nextMonitoring) {
+        item.record.nextMonitoring?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "--"
+    }
     val conditionLabel = when (item.record.condition) {
         ConditionType.NORMAL -> "Normal"
         ConditionType.LOW_RISK -> "Baixo Risco"
@@ -276,7 +280,7 @@ private fun RecentRecordCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(90.dp),
+                .height(96.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Imagem do termograma
@@ -324,36 +328,16 @@ private fun RecentRecordCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .background(conditionColor, shape = RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = conditionLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
 
-                Spacer(modifier = Modifier.height(4.dp))
                 // Date on left, Sync status on right - same line
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Date - left aligned
                     Text(
-                        text = dateText,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "$dateText",
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     // Sync status - right aligned with light green background and padding
@@ -369,7 +353,7 @@ private fun RecentRecordCard(
                         ) {
                             Text(
                                 text = syncStatusText,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = syncStatusColor,
                                 fontWeight = FontWeight.Bold
                             )
@@ -378,6 +362,100 @@ private fun RecentRecordCard(
                                 contentDescription = syncStatusText,
                                 tint = syncStatusColor,
                                 modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Box(
+                        modifier = Modifier
+                            .background(conditionColor, shape = RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .width(90.dp)
+                    ) {
+                        Text(
+                            modifier = Modifier.align(Alignment.Center),
+                            text = conditionLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    val maxTemp = item.thermogram?.maxTempRoi ?: item.thermogram?.maxTemp
+                    val tempText = maxTemp?.let { String.format(Locale.getDefault(), "%.1f ºC", it) } ?: "--"
+                    val deltaT = item.record.deltaT?.let { String.format(Locale.getDefault(), "%.1f ºC", it) } ?: "--"
+
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Temp:",
+                            style = MaterialTheme.typography.labelMedium
+                            ,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )                    
+
+                        Text(
+                            text = "$tempText",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )                    
+                        
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "ΔT:",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )                    
+
+                        Text(
+                            text = "$deltaT",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )                    
+                        
+                    }
+                }
+
+                if (item.record.type != ThermographicRecordType.NO_ANOMALY &&
+                    item.record.condition != ConditionType.NORMAL
+                ) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Monitoramento: $nextMonitoringText",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Button(
+                            onClick = { },
+                            modifier = Modifier.height(28.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = "Monitorar",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }

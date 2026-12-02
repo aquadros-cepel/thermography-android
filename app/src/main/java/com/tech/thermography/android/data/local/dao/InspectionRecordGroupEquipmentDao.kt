@@ -40,6 +40,9 @@ interface InspectionRecordGroupEquipmentDao {
 
     @Update
     suspend fun updateInspectionRecordGroupEquipment(equipment: InspectionRecordGroupEquipmentEntity)
+
+    @Query("UPDATE inspection_record_group_equipment SET status = :status, syncStatus = :syncStatus WHERE id = :id")
+    suspend fun updateStatusAndSyncStatus(id: UUID, status: com.tech.thermography.android.data.local.entity.enumeration.EquipmentInspectionStatus?, syncStatus: com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus)
     
     @Delete
     suspend fun deleteInspectionRecordGroupEquipment(equipment: InspectionRecordGroupEquipmentEntity)

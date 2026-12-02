@@ -42,6 +42,11 @@ class InspectionRecordGroupEquipmentRepository @Inject constructor(
     suspend fun updateInspectionRecordGroupEquipment(equipment: InspectionRecordGroupEquipmentEntity) {
         val updated = equipment.copy(syncStatus = RecordSyncStatus.EDITED)
         inspectionRecordGroupEquipmentDao.updateInspectionRecordGroupEquipment(updated)
+        inspectionRecordGroupEquipmentDao.updateStatusAndSyncStatus(
+            id = updated.id,
+            status = updated.status,
+            syncStatus = RecordSyncStatus.EDITED
+        )
     }
 
     suspend fun deleteInspectionRecordGroupEquipment(equipment: InspectionRecordGroupEquipmentEntity) =

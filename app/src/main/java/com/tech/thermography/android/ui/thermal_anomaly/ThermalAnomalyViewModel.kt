@@ -8,7 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tech.thermography.android.data.local.entity.EquipmentEntity
 import com.tech.thermography.android.data.local.entity.PlantEntity
-import com.tech.thermography.android.data.local.entity.ThermographicRecord
+import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
 import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import com.tech.thermography.android.data.local.repository.EquipmentComponentRepository
@@ -274,7 +274,9 @@ class ThermalAnomalyViewModel @Inject constructor(
         plantId: UUID?,
         equipmentId: UUID?,
         inspectionRecordId: UUID?,
-        thermographicId: UUID?
+        thermographicId: UUID?,
+        parentRecordId: UUID? = null,
+        initialType: ThermographicRecordType? = null
     ) {
         viewModelScope.launch {
             try {
@@ -384,6 +386,10 @@ class ThermalAnomalyViewModel @Inject constructor(
                     generatedRecordName = "CAT_${numberPart}_$codePart"
                 }
 
+                // SCRUM-31: Determine record type and parentRecordId for monitoring
+                val recordType = initialType ?: ThermographicRecordType.ANOMALY_DETECTED
+                val effectiveParentRecordId = parentRecordId
+
                 _uiState.update { state ->
                     state.copy(
                         selectedPlant = plant ?: state.selectedPlant,
@@ -393,7 +399,9 @@ class ThermalAnomalyViewModel @Inject constructor(
                         filteredEquipments = if (filteredEquipments.isNotEmpty()) filteredEquipments else state.filteredEquipments,
                         filteredInspectionRecords = if (filteredInspectionRecords.isNotEmpty()) filteredInspectionRecords else state.filteredInspectionRecords,
                         availableComponents = if (availableComponents.isNotEmpty()) availableComponents else state.availableComponents,
-                        recordName = if (state.recordName.isBlank() && generatedRecordName.isNotBlank()) generatedRecordName else state.recordName
+                        recordName = if (state.recordName.isBlank() && generatedRecordName.isNotBlank()) generatedRecordName else state.recordName,
+                        parentRecordId = effectiveParentRecordId,
+                        initialType = recordType
                     )
                 }
 
@@ -561,10 +569,25 @@ class ThermalAnomalyViewModel @Inject constructor(
 
                 val deltaT = calculateTemperatureDifference() ?: 0.0
 
-                val record = ThermographicRecord(
+                // SCRUM-31: Use initialType and parentRecordId for monitoring records
+                val recordType = if (currentState.isEditing) {
+                    // When editing, preserve the original type
+                    currentState.thermogramId?.let { recordRepository.getThermographicRecordById(it) }?.type 
+                        ?: ThermographicRecordType.ANOMALY_DETECTED
+                } else {
+                    currentState.initialType ?: ThermographicRecordType.ANOMALY_DETECTED
+                }
+                val parentRecordId = if (currentState.isEditing) {
+                    // When editing, preserve the original parentRecordId
+                    currentState.thermogramId?.let { recordRepository.getThermographicRecordById(it) }?.parentRecordId
+                } else {
+                    currentState.parentRecordId
+                }
+
+                val record = ThermographicRecordEntity(
                     id = if (currentState.isEditing) currentState.thermogramId ?: UUID.randomUUID() else UUID.randomUUID(),
                     name = finalRecordName,
-                    type = ThermographicRecordType.ANOMALY_DETECTED,
+                    type = recordType,
                     serviceOrder = state.serviceOrder.ifBlank { null },
                     createdAt = Instant.now(),
                     analysisDescription = state.analysisDescription.ifBlank { null },
@@ -587,7 +610,8 @@ class ThermalAnomalyViewModel @Inject constructor(
                     current = state.current.replace(',', '.').toDoubleOrNull(),
                     voltage = state.voltage.replace(',', '.').toDoubleOrNull(),
                     windSpeed = state.windSpeed.replace(',', '.').toDoubleOrNull(),
-                    syncStatus = RecordSyncStatus.NEW
+                    syncStatus = RecordSyncStatus.NEW,
+                    parentRecordId = parentRecordId
                 )
 
                 if (currentState.isEditing) {
@@ -615,7 +639,7 @@ class ThermalAnomalyViewModel @Inject constructor(
         }
     }
 
-    fun setThermalRecordName(powerStation: PlantEntity?, condition: ConditionType, anomalyRecords: List<ThermographicRecord>) {
+    fun setThermalRecordName(powerStation: PlantEntity?, condition: ConditionType, anomalyRecords: List<ThermographicRecordEntity>) {
         if (powerStation != null) {
             val lastName = powerStation.code?.split("-")?.lastOrNull() ?: ""
             if (condition == ConditionType.NORMAL) {

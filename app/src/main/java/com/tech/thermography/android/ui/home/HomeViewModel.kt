@@ -2,9 +2,9 @@ package com.tech.thermography.android.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tech.thermography.android.data.local.entity.ThermographicRecord
 import com.tech.thermography.android.data.local.entity.EquipmentEntity
 import com.tech.thermography.android.data.local.entity.ThermogramEntity
+import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.local.repository.EquipmentRepository
 import com.tech.thermography.android.data.local.repository.ThermogramRepository
 import com.tech.thermography.android.data.local.repository.ThermographicRecordRepository
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class RecentRecordItem(
-    val record: ThermographicRecord,
+    val record: ThermographicRecordEntity,
     val equipment: EquipmentEntity?,
     val thermogram: ThermogramEntity?
 )
