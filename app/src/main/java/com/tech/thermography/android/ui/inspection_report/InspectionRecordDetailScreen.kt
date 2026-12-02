@@ -6,16 +6,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SyncProblem
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.*
@@ -26,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,7 +40,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.tech.thermography.android.R
 import com.tech.thermography.android.data.local.entity.InspectionRecordGroupEquipmentEntity
+import com.tech.thermography.android.data.local.entity.ThermographicRecord
 import com.tech.thermography.android.data.local.entity.enumeration.EquipmentInspectionStatus
+import com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus
 import com.tech.thermography.android.navigation.DeviceUtils
 import com.tech.thermography.android.navigation.NavRoutes
 import java.net.URLEncoder
@@ -64,10 +72,31 @@ fun InspectionRecordDetailScreen(
     val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     val dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
+    // SCRUM-24: Calculate total count of thermographic records (anomalies)
+    val totalThermographicRecords = uiState.groupEquipments.values
+        .flatMap { it }
+        .flatMap { it.anomalies }
+        .count()
+
+    // SCRUM-23: Determine if running on tablet for sync status display
+    val isTablet = DeviceUtils.isTablet(LocalContext.current)
+
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
         CenterAlignedTopAppBar(
-            title = { Text(uiState.record?.name ?: "--",
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+            title = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = uiState.record?.name ?: "--",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)
+                    )
+                    Text(
+                        text = "Registros Termográficos ($totalThermographicRecords)",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             },
 
             navigationIcon = {
@@ -152,7 +181,8 @@ fun InspectionRecordDetailScreen(
                             expandedGroupIds = vm.expandedGroupIds,
                             onStatusChange = vm::updateEquipmentStatus,
                             onCompleteSubGroup = vm::completeSubGroup,
-                            onRevertSubGroup = vm::revertSubGroup
+                            onRevertSubGroup = vm::revertSubGroup,
+                            isTablet = isTablet
                         )
                         Spacer(modifier = Modifier.height(8.dp)) // Ajuste: aumenta o espaçamento entre os itens da árvore
                     }
@@ -175,7 +205,8 @@ private fun GroupNode(
     onStatusChange: (InspectionRecordGroupEquipmentEntity, EquipmentInspectionStatus) -> Unit,
     onCompleteSubGroup: (com.tech.thermography.android.data.local.entity.InspectionRecordGroupEntity) -> Unit,
     onRevertSubGroup: (com.tech.thermography.android.data.local.entity.InspectionRecordGroupEntity) -> Unit,
-    parentFinished: Boolean = false
+    parentFinished: Boolean = false,
+    isTablet: Boolean
 ) {
     val expandedIds by expandedGroupIds.collectAsState()
     var expanded by remember { mutableStateOf(false) }
@@ -194,6 +225,27 @@ private fun GroupNode(
 
     val currentGroupFinished = parentFinished || grp.finished == true
 
+    // Check if this group (or its children) has any thermographic records (anomalies)
+    val groupHasAnomalies = remember(groupEquipments, allGroups, grp.id) {
+        // Check direct equipments in this group
+        val directEquipments = groupEquipments[grp.id] ?: emptyList()
+        val hasDirectAnomalies = directEquipments.any { it.anomalies.isNotEmpty() }
+        
+        // Check children groups recursively
+        val hasChildAnomalies = allGroups
+            .filter { it.parentGroupId == grp.id }
+            .any { childGroup ->
+                groupEquipments[childGroup.id]?.any { it.anomalies.isNotEmpty() } == true
+            }
+        
+        hasDirectAnomalies || hasChildAnomalies
+    }
+
+    // Softer red border color for groups with anomalies
+    val anomalyBorderColor = Color(0xFFFF6B6B) // Softer red
+    val borderColor = if (groupHasAnomalies) anomalyBorderColor else Color.Transparent
+    val borderWidth = if (groupHasAnomalies) 2.dp else 0.dp
+
     Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
         val baseLeft = 6.dp
         val baseRight = 8.dp
@@ -204,6 +256,7 @@ private fun GroupNode(
                 .weight(1f)
                 .padding(end = rightInset)
                 .background(color = rowColor, shape = RoundedCornerShape(8.dp))
+                // .border(borderWidth, borderColor, RoundedCornerShape(8.dp))
                 .clickable { expanded = !expanded }
             ) {
                 Row(
@@ -289,6 +342,18 @@ private fun GroupNode(
                             }
                         }
                     }
+
+                    // Attention icon for subgroups with thermographic records (anomalies)
+                                        if (groupHasAnomalies) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = "Possui registros termográficos",
+                            // tint = Color(0xFFFF6B6B), // Softer red
+                            tint = Color.Red,
+                            modifier = Modifier
+                                .size(24.dp)
+                        )
+                    }
                 }
             }
         }
@@ -308,7 +373,8 @@ private fun GroupNode(
                     onStatusChange = onStatusChange,
                     onCompleteSubGroup = onCompleteSubGroup,
                     onRevertSubGroup = onRevertSubGroup,
-                    parentFinished = currentGroupFinished
+                    parentFinished = currentGroupFinished,
+                    isTablet = isTablet
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -323,13 +389,14 @@ private fun GroupNode(
                     plantId = plantId,
                     inspectionRecordId = inspectionRecordId,
                     onStatusChange = onStatusChange,
-                    isGroupFinished = currentGroupFinished
+                    isGroupFinished = currentGroupFinished,
+                    isTablet = isTablet
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 // render anomalies (components) under equipment
                 val anomalies = item.anomalies
                 anomalies.forEach { anomalyDisplay ->
-                    AnomalyComponentRow(anomalyDisplay, navController, plantId, item.equipment?.id, inspectionRecordId)
+                    AnomalyComponentRow(anomalyDisplay, navController, plantId, item.equipment?.id, inspectionRecordId, isTablet)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -345,7 +412,8 @@ private fun EquipmentNode(
     plantId: UUID?,
     inspectionRecordId: UUID?,
     onStatusChange: (InspectionRecordGroupEquipmentEntity, EquipmentInspectionStatus) -> Unit,
-    isGroupFinished: Boolean = false
+    isGroupFinished: Boolean = false,
+    isTablet: Boolean
 ) {
     val paddingStart = (level * 8).dp
     val rowHeight = 40.dp
@@ -361,6 +429,14 @@ private fun EquipmentNode(
     val rowColor = if (isGroupFinished || item.link.status == EquipmentInspectionStatus.INSPECTED) Color(0xFFEAF7EE) else EquipmentGray
     val textColor = Color.Black
     val iconColor = Color(0xFF294C7A) // substitui o preto pelo azul escuro
+
+    // Check if this equipment has thermographic records (anomalies)
+    val hasAnomalies = item.anomalies.isNotEmpty()
+    // Softer red border color for equipment with anomalies
+    val anomalyBorderColor = Color(0xFFFF6B6B) // Softer red
+    val borderColor = if (hasAnomalies) anomalyBorderColor else Color.Transparent
+    val borderWidth = if (hasAnomalies) 2.dp else 0.dp
+
     Row(modifier = Modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.width(baseLeft + paddingStart + 4.dp))
         val rightInsetEq = baseRight + (level * 4).dp
@@ -368,6 +444,7 @@ private fun EquipmentNode(
             .weight(1f)
             .padding(end = rightInsetEq)
             .background(color = rowColor, shape = RoundedCornerShape(8.dp))
+            .border(borderWidth, borderColor, RoundedCornerShape(8.dp))
         ) {
             Row(
                 modifier = Modifier
@@ -378,7 +455,7 @@ private fun EquipmentNode(
             ) {
                 EquipmentStatusSelector(
                     status = item.link.status,
-                    isTablet = DeviceUtils.isTablet(LocalContext.current),
+                    isTablet = isTablet,
                     arrowTint = iconColor,
                     onSelected = { onStatusChange(item.link, it) }
                 )
@@ -499,7 +576,8 @@ private fun AnomalyComponentRow(
     navController: NavHostController,
     plantId: UUID?,
     equipmentId: UUID?,
-    inspectionRecordId: UUID?
+    inspectionRecordId: UUID?,
+    isTablet: Boolean
 ) {
     val rowHeight = 40.dp
 
@@ -515,6 +593,16 @@ private fun AnomalyComponentRow(
         else -> "Normal" to Color(0xFFDFF5E6)
     }
 
+    // SCRUM-23: Sync status display
+    val isSynced = anomaly.syncStatus == RecordSyncStatus.SYNCED
+    val syncStatusText = if (isTablet) {
+        if (isSynced) "Sincronizado" else "Não sincronizado"
+    } else {
+        "Sync"
+    }
+    val syncStatusColor = if (isSynced) Color(0xFF2E7D32) else Color(0xFFFF8F00) // Green for synced, Amber for pending
+    val syncIcon = if (isSynced) Icons.Filled.CheckCircle else Icons.Filled.SyncProblem
+
     val iconColor = Color(0xFF294C7A) // substitui o preto pelo azul escuro
 
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -529,6 +617,8 @@ private fun AnomalyComponentRow(
                 .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
+
                 // Show component name if available, otherwise fallback to record name
                 val leftText = anomalyDisplay.componentName ?: anomaly.name
                 Text(text = leftText, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color.Black)
@@ -558,6 +648,24 @@ private fun AnomalyComponentRow(
                         imageVector = Icons.Filled.Edit,
                         contentDescription = "Editar",
                         tint = iconColor
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = syncStatusText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = syncStatusColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(
+                        imageVector = syncIcon,
+                        contentDescription = syncStatusText,
+                        tint = syncStatusColor,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
