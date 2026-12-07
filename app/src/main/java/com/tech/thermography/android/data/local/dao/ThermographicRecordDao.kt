@@ -9,44 +9,45 @@ import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Update
-import com.tech.thermography.android.data.local.entity.ThermographicRecord
+import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.local.entity.PlantEntity
 import com.tech.thermography.android.data.local.entity.EquipmentEntity
 import com.tech.thermography.android.data.local.entity.ThermogramEntity
 import com.tech.thermography.android.data.local.entity.UserInfoEntity
 import com.tech.thermography.android.data.local.entity.EquipmentComponentEntity
 import com.tech.thermography.android.data.local.entity.InspectionRecordEntity
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 @Dao
 interface ThermographicRecordDao {
     @Query("SELECT * FROM thermographic_record ORDER BY createdAt DESC")
-    fun getAllThermographicRecords(): Flow<List<ThermographicRecord>>
+    fun getAllThermographicRecords(): Flow<List<ThermographicRecordEntity>>
 
     @Query("SELECT * FROM thermographic_record WHERE plantId = :plantId ORDER BY createdAt DESC")
-    fun getThermographicRecordsByPlantId(plantId: UUID): Flow<List<ThermographicRecord>>
+    fun getThermographicRecordsByPlantId(plantId: UUID): Flow<List<ThermographicRecordEntity>>
 
     @Query("SELECT * FROM thermographic_record WHERE plantId = :plantId AND equipmentId = :equipmentId ORDER BY createdAt DESC")
-    fun getThermographicRecordsByPlantAndEquipment(plantId: UUID, equipmentId: UUID): Flow<List<ThermographicRecord>>
+    fun getThermographicRecordsByPlantAndEquipment(plantId: UUID, equipmentId: UUID): Flow<List<ThermographicRecordEntity>>
 
     @Query("SELECT * FROM thermographic_record WHERE id = :id")
-    suspend fun getThermographicRecordById(id: UUID): ThermographicRecord?
+    suspend fun getThermographicRecordById(id: UUID): ThermographicRecordEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertThermographicRecords(thermographicRecords: List<ThermographicRecord>)
+    suspend fun insertThermographicRecords(thermographicRecords: List<ThermographicRecordEntity>)
     
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertThermographicRecord(thermographicRecord: ThermographicRecord)
+    suspend fun insertThermographicRecord(thermographicRecord: ThermographicRecordEntity)
 
     @Update
-    suspend fun updateThermographicRecord(thermographicRecord: ThermographicRecord)
+    suspend fun updateThermographicRecord(thermographicRecord: ThermographicRecordEntity)
     
     @Delete
-    suspend fun deleteThermographicRecord(thermographicRecord: ThermographicRecord)
+    suspend fun deleteThermographicRecord(thermographicRecord: ThermographicRecordEntity)
 
     @Query("SELECT * FROM thermographic_record WHERE syncStatus != 'SYNCED'")
-    suspend fun getRecordsToSync(): List<ThermographicRecord>
+    suspend fun getRecordsToSync(): List<ThermographicRecordEntity>
 
     @Query("UPDATE thermographic_record SET syncStatus = :status WHERE id = :id")
     suspend fun updateStatus(id: UUID, status: String)
@@ -64,7 +65,7 @@ interface ThermographicRecordDao {
 // Ajuste conforme suas entidades
 
 data class ThermographicRecordWithRelations(
-    @Embedded val record: ThermographicRecord,
+    @Embedded val record: ThermographicRecordEntity,
     @Relation(parentColumn = "plantId", entityColumn = "id") val plant: PlantEntity?,
     @Relation(parentColumn = "routeId", entityColumn = "id") val route: InspectionRecordEntity?,
     @Relation(parentColumn = "equipmentId", entityColumn = "id") val equipment: EquipmentEntity?,

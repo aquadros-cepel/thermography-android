@@ -5,9 +5,11 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import com.tech.thermography.android.data.local.AppDatabase
+import com.tech.thermography.android.data.local.dao.ThermographicRecordWithChildren
 import com.tech.thermography.android.data.local.dao.ThermographicRecordWithRelations
-import com.tech.thermography.android.data.local.entity.ThermographicRecord
+import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import com.tech.thermography.android.data.remote.mapper.ThermographicRecordMapper
 import com.tech.thermography.android.data.remote.mapper.ROIMapper
 import com.tech.thermography.android.data.remote.sync.SyncApi
@@ -34,22 +36,22 @@ class ThermographicRecordRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
     private val syncApi: SyncApi
-) : AbstractSyncRepository<ThermographicRecord>() {
+) : AbstractSyncRepository<ThermographicRecordEntity>() {
     private val thermographicRecordDao = db.thermographicRecordDao()
     private val thermogramDao = db.thermogramDao()
     private val roiDao = db.roiDao()
     private val synchronizationLock = SyncExecutionLock()
 
-    fun getAllThermographicRecords(): Flow<List<ThermographicRecord>> = 
+    fun getAllThermographicRecords(): Flow<List<ThermographicRecordEntity>> = 
         thermographicRecordDao.getAllThermographicRecords()
 
-    fun getThermographicRecordsByPlantId(plantId: UUID): Flow<List<ThermographicRecord>> =
+    fun getThermographicRecordsByPlantId(plantId: UUID): Flow<List<ThermographicRecordEntity>> =
         thermographicRecordDao.getThermographicRecordsByPlantId(plantId)
 
-    fun getThermographicRecordsByPlantAndEquipment(plantId: UUID, equipmentId: UUID): Flow<List<ThermographicRecord>> =
+    fun getThermographicRecordsByPlantAndEquipment(plantId: UUID, equipmentId: UUID): Flow<List<ThermographicRecordEntity>> =
         thermographicRecordDao.getThermographicRecordsByPlantAndEquipment(plantId, equipmentId)
 
-    suspend fun getThermographicRecordById(id: UUID): ThermographicRecord? = 
+    suspend fun getThermographicRecordById(id: UUID): ThermographicRecordEntity? = 
         thermographicRecordDao.getThermographicRecordById(id)
 
     suspend fun getThermographicRecordFull(id: UUID): ThermographicRecordWithRelations {
@@ -66,7 +68,7 @@ class ThermographicRecordRepository @Inject constructor(
         triggerSync(context)
     }
 
-    suspend fun updateThermographicRecord(context: Context, record: ThermographicRecord) {
+    suspend fun updateThermographicRecord(context: Context, record: ThermographicRecordEntity) {
         // Persiste a imagem localmente antes de salvar
         persistThermogramImageLocally(record.thermogramId)
         record.thermogramRefId?.let { persistThermogramImageLocally(it) }
@@ -79,7 +81,7 @@ class ThermographicRecordRepository @Inject constructor(
         triggerSync(context)
     }
 
-    suspend fun deleteThermographicRecord(context: Context, record: ThermographicRecord) {
+    suspend fun deleteThermographicRecord(context: Context, record: ThermographicRecordEntity) {
         val updated = record.copy(syncStatus = com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus.DELETED)
         thermographicRecordDao.updateThermographicRecord(updated)
         triggerSync(context)
@@ -129,7 +131,7 @@ class ThermographicRecordRepository @Inject constructor(
 
     override suspend fun syncEntities() {
         val remoteEntities: List<com.tech.thermography.android.data.remote.dto.ThermographicRecordCreateDTO> = syncApi.getAllThermographicRecords()
-        val entities: List<ThermographicRecord> = remoteEntities.map { dto -> ThermographicRecordMapper.dtoToEntity(dto) }
+        val entities: List<ThermographicRecordEntity> = remoteEntities.map { dto -> ThermographicRecordMapper.dtoToEntity(dto) }
         setCache(entities)
     }
 
