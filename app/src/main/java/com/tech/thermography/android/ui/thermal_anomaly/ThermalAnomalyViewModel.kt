@@ -103,7 +103,9 @@ class ThermalAnomalyViewModel @Inject constructor(
                     inspectionRecordId = event.inspectionRecordId,
                     thermographicId = event.thermographicId,
                     parentRecordId = event.parentRecordId,
-                    initialType = event.initialType
+                    initialType = event.initialType,
+                    componentId = event.componentId,
+                    phase = event.phase
                 )
             }
             is ThermalAnomalyEvent.PlantSelectedById -> {
@@ -278,7 +280,9 @@ class ThermalAnomalyViewModel @Inject constructor(
         inspectionRecordId: UUID?,
         thermographicId: UUID?,
         parentRecordId: UUID? = null,
-        initialType: ThermographicRecordType? = null
+        initialType: ThermographicRecordType? = null,
+        componentId: UUID? = null,
+        phase: com.tech.thermography.android.data.local.entity.enumeration.PhaseType? = null
     ) {
         viewModelScope.launch {
             try {
@@ -369,6 +373,7 @@ class ThermalAnomalyViewModel @Inject constructor(
                 val plant = plantId?.let { plantRepository.getPlantById(it) }
                 val equipment = equipmentId?.let { equipmentRepository.getEquipmentById(it) }
                 val inspectionRecord = inspectionRecordId?.let { inspectionRecordRepository.getInspectionRecordById(it) }
+                val initialComponent = componentId?.let { equipmentComponentRepository.getEquipmentComponentById(it) }
 
                 val filteredEquipments = plant?.let { equipmentRepository.getEquipmentsByPlantId(it.id).first() } ?: emptyList()
                 val filteredInspectionRecords = equipment?.let { inspectionRecordRepository.getInspectionRecordsByEquipmentId(it.id) } ?: emptyList()
@@ -398,11 +403,13 @@ class ThermalAnomalyViewModel @Inject constructor(
                         selectedEquipment = equipment ?: state.selectedEquipment,
                         equipmentType = equipment?.let { generateEquipmentTypeString(it) } ?: state.equipmentType,
                         selectedInspectionRecord = inspectionRecord ?: state.selectedInspectionRecord,
+                        selectedComponent = initialComponent ?: state.selectedComponent,
                         filteredEquipments = if (filteredEquipments.isNotEmpty()) filteredEquipments else state.filteredEquipments,
                         filteredInspectionRecords = if (filteredInspectionRecords.isNotEmpty()) filteredInspectionRecords else state.filteredInspectionRecords,
                         availableComponents = if (availableComponents.isNotEmpty()) availableComponents else state.availableComponents,
                         recordName = if (state.recordName.isBlank() && generatedRecordName.isNotBlank()) generatedRecordName else state.recordName,
                         parentRecordId = effectiveParentRecordId,
+                        initialPhase = phase,
                         initialType = recordType
                     )
                 }
@@ -758,7 +765,8 @@ class ThermalAnomalyViewModel @Inject constructor(
                         it.copy(
                             thermogram = thermogramMonitoring.copy(
                                 selectedRoiId = selectedRoi?.id,
-                                maxTempRoi = selectedRoi?.maxTemp
+                                maxTempRoi = selectedRoi?.maxTemp,
+                                phase = it.initialPhase ?: thermogramMonitoring.phase
                             ),
                             thermogramRois = roisMonitoring,
                             selectedRoi = selectedRoi,

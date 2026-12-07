@@ -192,12 +192,14 @@ fun AppNavHost() {
             }
 
             // Query-style route to avoid path matching issues: thermal_anomaly?plantId=...&equipmentId=...&inspectionRecordId=...&thermographicId=...&parentRecordId=...&type=...
-            composable("${NavRoutes.THERMAL_ANOMALY}?plantId={plantId}&equipmentId={equipmentId}&inspectionRecordId={inspectionRecordId}&thermographicId={thermographicId}&parentRecordId={parentRecordId}&type={type}") { backStackEntry ->
+            composable("${NavRoutes.THERMAL_ANOMALY}?plantId={plantId}&equipmentId={equipmentId}&inspectionRecordId={inspectionRecordId}&thermographicId={thermographicId}&parentRecordId={parentRecordId}&componentId={componentId}&phase={phase}&type={type}") { backStackEntry ->
                 val plantIdArg = backStackEntry.arguments?.getString("plantId")
                 val equipmentIdArg = backStackEntry.arguments?.getString("equipmentId")
                 val inspectionRecordIdArg = backStackEntry.arguments?.getString("inspectionRecordId")
                 val thermographicIdArg = backStackEntry.arguments?.getString("thermographicId")
                 val parentRecordIdArg = backStackEntry.arguments?.getString("parentRecordId")
+                val componentIdArg = backStackEntry.arguments?.getString("componentId")
+                val phaseArg = backStackEntry.arguments?.getString("phase")
                 val typeArg = backStackEntry.arguments?.getString("type")
                 fun parseUuidOrNull(s: String?): UUID? = try { if (s == null || s == "null") null else UUID.fromString(s) } catch (_: Exception) { null }
                 val plantId = parseUuidOrNull(plantIdArg)
@@ -205,8 +207,10 @@ fun AppNavHost() {
                 val inspectionRecordId = parseUuidOrNull(inspectionRecordIdArg)
                 val thermographicId = parseUuidOrNull(thermographicIdArg)
                 val parentRecordId = parseUuidOrNull(parentRecordIdArg)
+                val componentId = parseUuidOrNull(componentIdArg)
+                val phase = phaseArg?.takeIf { it != "null" }?.let { runCatching { com.tech.thermography.android.data.local.entity.enumeration.PhaseType.valueOf(it) }.getOrNull() }
                 val type = typeArg?.let { ThermographicRecordType.valueOf(it) }
-                ThermalAnomalyForm(plantId, equipmentId, inspectionRecordId, thermographicId, navController, parentRecordId = parentRecordId, initialType = type)
+                ThermalAnomalyForm(plantId, equipmentId, inspectionRecordId, thermographicId, navController, parentRecordId = parentRecordId, initialType = type, componentId = componentId, phase = phase)
             }
 
             composable(NavRoutes.SETTINGS) {

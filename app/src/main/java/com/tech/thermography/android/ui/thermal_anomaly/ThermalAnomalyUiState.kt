@@ -53,6 +53,7 @@ data class ThermalAnomalyUiState(
     // SCRUM-31: Monitoring fields
     val parentRecordId: UUID? = null,
     val initialType: ThermographicRecordType? = null,
+    val initialPhase: com.tech.thermography.android.data.local.entity.enumeration.PhaseType? = null,
 
     // UI state
     val isLoading: Boolean = false,

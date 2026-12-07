@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.tech.thermography.android.data.local.entity.enumeration.ConditionType
+import com.tech.thermography.android.data.local.entity.enumeration.PhaseType
 import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import com.tech.thermography.android.ui.components.AppOutlinedField
 import com.tech.thermography.android.ui.components.AppDatePickerField
@@ -122,6 +123,8 @@ fun ThermalAnomalyForm(
     navController: NavHostController? = null,
     parentRecordId: UUID? = null,
     initialType: ThermographicRecordType? = null,
+    componentId: UUID? = null,
+    phase: PhaseType? = null,
     viewModel: ThermalAnomalyViewModel = hiltViewModel()
 ) {
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
@@ -130,7 +133,7 @@ fun ThermalAnomalyForm(
     var showCancelDialog by remember { mutableStateOf(false) }
 
     // Initialize form with initial IDs atomically to prevent race conditions
-    LaunchedEffect(plantId, equipmentId, inspectionRecordId, thermographicId, parentRecordId, initialType) {
+    LaunchedEffect(plantId, equipmentId, inspectionRecordId, thermographicId, parentRecordId, initialType, componentId, phase) {
         viewModel.onEvent(
             ThermalAnomalyEvent.InitialDataSelectedByIds(
                 plantId = plantId,
@@ -138,7 +141,9 @@ fun ThermalAnomalyForm(
                 inspectionRecordId = inspectionRecordId,
                 thermographicId = thermographicId,
                 parentRecordId = parentRecordId,
-                initialType = initialType
+                initialType = initialType,
+                componentId = componentId,
+                phase = phase
             )
         )
     }
@@ -299,6 +304,7 @@ fun ThermalAnomalyForm(
                     selectedOption = uiState.selectedComponent,
                     onOptionSelected = { viewModel.onEvent(ThermalAnomalyEvent.ComponentSelected(it)) },
                     optionLabelProvider = { it.name },
+                    enabled = uiState.initialType != ThermographicRecordType.ANOMALY_MONITORING,
                     modifier = Modifier.weight(1f)
                 )
 

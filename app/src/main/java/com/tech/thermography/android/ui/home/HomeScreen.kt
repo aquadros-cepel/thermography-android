@@ -187,8 +187,10 @@ fun HomeScreen(
                             val e = URLEncoder.encode(item.record.equipmentId.toString(), "UTF-8")
                             val r = URLEncoder.encode(item.record.routeId?.toString() ?: "null", "UTF-8")
                             val pr = URLEncoder.encode(parentId?.toString() ?: "null", "UTF-8")
+                            val c = URLEncoder.encode(item.record.componentId?.toString() ?: "null", "UTF-8")
+                            val ph = URLEncoder.encode(item.thermogram?.phase?.name ?: "null", "UTF-8")
                             val type = ThermographicRecordType.ANOMALY_MONITORING.name
-                            val route = "${NavRoutes.THERMAL_ANOMALY}?plantId=$p&equipmentId=$e&inspectionRecordId=$r&thermographicId=null&parentRecordId=$pr&type=$type"
+                            val route = "${NavRoutes.THERMAL_ANOMALY}?plantId=$p&equipmentId=$e&inspectionRecordId=$r&thermographicId=null&parentRecordId=$pr&componentId=$c&phase=$ph&type=$type"
                             navController?.navigate(route)
                         }
                     )

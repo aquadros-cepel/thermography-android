@@ -37,7 +37,9 @@ sealed class ThermalAnomalyEvent {
         val inspectionRecordId: java.util.UUID?,
         val thermographicId: java.util.UUID?,
         val parentRecordId: java.util.UUID? = null,
-        val initialType: ThermographicRecordType? = null
+        val initialType: ThermographicRecordType? = null,
+        val componentId: java.util.UUID? = null,
+        val phase: PhaseType? = null
     ) : ThermalAnomalyEvent()
 
     // Thermogram events
