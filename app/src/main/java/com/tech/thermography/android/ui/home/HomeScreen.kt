@@ -133,7 +133,7 @@ fun HomeScreen(
         // Título da seção com quantidade de registros
         val totalRecords = recentRecords.size
         Text(
-            text = "Últimos Registros de Inspeção Termográfica ($totalRecords)",
+            text = "Últimos Registros Termográficos ($totalRecords)",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
@@ -175,6 +175,20 @@ fun HomeScreen(
                             val rr = URLEncoder.encode(r, "UTF-8")
                             val rt = URLEncoder.encode(t, "UTF-8")
                             val route = "${NavRoutes.THERMAL_ANOMALY}?plantId=$rp&equipmentId=$re&inspectionRecordId=$rr&thermographicId=$rt"
+                            navController?.navigate(route)
+                        },
+                        onMonitorClick = {
+                            val parentId = when (item.record.type) {
+                                ThermographicRecordType.ANOMALY_DETECTED -> item.record.id
+                                ThermographicRecordType.ANOMALY_MONITORING -> item.record.parentRecordId
+                                else -> null
+                            }
+                            val p = URLEncoder.encode(item.record.plantId.toString(), "UTF-8")
+                            val e = URLEncoder.encode(item.record.equipmentId.toString(), "UTF-8")
+                            val r = URLEncoder.encode(item.record.routeId?.toString() ?: "null", "UTF-8")
+                            val pr = URLEncoder.encode(parentId?.toString() ?: "null", "UTF-8")
+                            val type = ThermographicRecordType.ANOMALY_MONITORING.name
+                            val route = "${NavRoutes.THERMAL_ANOMALY}?plantId=$p&equipmentId=$e&inspectionRecordId=$r&thermographicId=null&parentRecordId=$pr&type=$type"
                             navController?.navigate(route)
                         }
                     )
@@ -220,7 +234,8 @@ fun HomeScreen(
 @Composable
 private fun RecentRecordCard(
     item: RecentRecordItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onMonitorClick: () -> Unit
 ) {
     val context = LocalContext.current
     val isTablet = DeviceUtils.isTablet(context)
@@ -447,7 +462,7 @@ private fun RecentRecordCard(
                         )
 
                         Button(
-                            onClick = { },
+                            onClick = onMonitorClick,
                             modifier = Modifier.height(28.dp),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)

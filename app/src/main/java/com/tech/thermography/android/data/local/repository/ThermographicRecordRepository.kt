@@ -130,7 +130,12 @@ class ThermographicRecordRepository @Inject constructor(
 
     override suspend fun syncEntities() {
         val remoteEntities: List<com.tech.thermography.android.data.remote.dto.ThermographicRecordCreateDTO> = syncApi.getAllThermographicRecords()
-        val entities: List<ThermographicRecordEntity> = remoteEntities.map { dto -> ThermographicRecordMapper.dtoToEntity(dto) }
+        val mapped = remoteEntities.map { dto -> ThermographicRecordMapper.dtoToEntity(dto) }
+        val knownIds = mapped.map { it.id }.toSet()
+        // Pais antes dos filhos (FK parentRecordId); pai ausente na lista vira null
+        val entities: List<ThermographicRecordEntity> = mapped
+            .map { if (it.parentRecordId != null && it.parentRecordId !in knownIds) it.copy(parentRecordId = null) else it }
+            .sortedWith(compareBy({ it.parentRecordId != null }, { it.createdAt }))
         setCache(entities)
     }
 
@@ -139,7 +144,8 @@ class ThermographicRecordRepository @Inject constructor(
     }
 
     suspend fun syncPendingRecords(): Boolean {
-        val records = thermographicRecordDao.getRecordsToSync()
+        // Pais (mais antigos) enviados antes dos monitoramentos
+        val records = thermographicRecordDao.getRecordsToSync().sortedBy { it.createdAt }
         Log.d("SyncDebug", "syncPendingRecords: Encontrados ${records.size} registros para sincronizar")
         Log.i("SyncDebug", "Pendências por status: ${records.groupingBy { it.syncStatus }.eachCount()}")
         

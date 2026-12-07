@@ -101,7 +101,9 @@ class ThermalAnomalyViewModel @Inject constructor(
                     plantId = event.plantId,
                     equipmentId = event.equipmentId,
                     inspectionRecordId = event.inspectionRecordId,
-                    thermographicId = event.thermographicId
+                    thermographicId = event.thermographicId,
+                    parentRecordId = event.parentRecordId,
+                    initialType = event.initialType
                 )
             }
             is ThermalAnomalyEvent.PlantSelectedById -> {

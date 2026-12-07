@@ -146,6 +146,12 @@ fun ThermalAnomalyForm(
     // When saved, navigate to InspectionRecordDetail and request it to expand to the equipment
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved && navController != null) {
+            val cameFromHome = navController.previousBackStackEntry?.destination?.route ==
+                com.tech.thermography.android.navigation.NavRoutes.HOME
+            if (cameFromHome) {
+                try { navController.popBackStack() } catch (_: Exception) {}
+                return@LaunchedEffect
+            }
             val recordId = uiState.selectedInspectionRecord?.id?.toString()
             val equipmentId = uiState.selectedEquipment?.id?.toString()
             if (recordId != null && equipmentId != null) {

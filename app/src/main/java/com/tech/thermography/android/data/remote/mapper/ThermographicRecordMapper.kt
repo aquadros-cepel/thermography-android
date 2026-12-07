@@ -53,7 +53,8 @@ object ThermographicRecordMapper {
             current = dto.current,
             voltage = dto.voltage,
             windSpeed = dto.windSpeed,
-            syncStatus = RecordSyncStatus.SYNCED
+            syncStatus = RecordSyncStatus.SYNCED,
+            parentRecordId = dto.parentRecord?.id
         )
     }
 
@@ -143,7 +144,8 @@ object ThermographicRecordMapper {
             finishedBy = IdRefDTO(entity.finishedById),
             current = entity.current,
             voltage = entity.voltage,
-            windSpeed = entity.windSpeed
+            windSpeed = entity.windSpeed,
+            parentRecord = entity.parentRecordId?.let { IdRefDTO(it) }
         )
     }
 

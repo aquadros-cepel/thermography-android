@@ -67,5 +67,6 @@ class ThermographicRecordCreateDTO(
     val finishedBy: IdRefDTO?,
     val current: Double? = null,
     val voltage: Double? = null,
-    val windSpeed: Double? = null
+    val windSpeed: Double? = null,
+    val parentRecord: IdRefDTO? = null
 )
