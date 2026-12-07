@@ -44,6 +44,7 @@ import com.tech.thermography.android.ui.inspection_report.InspectionRecordsScree
 import com.tech.thermography.android.ui.sync.SyncScreen
 import com.tech.thermography.android.ui.thermal_anomaly.ThermalAnomalyForm
 import com.tech.thermography.android.ui.settings.SettingsScreen
+import com.tech.thermography.android.data.local.entity.enumeration.ThermographicRecordType
 import java.util.UUID
 
 @Composable
@@ -190,18 +191,22 @@ fun AppNavHost() {
                 ThermalAnomalyForm(plantId, equipmentId, inspectionRecordId, thermographicId, navController)
             }
 
-            // Query-style route to avoid path matching issues: thermal_anomaly?plantId=...&equipmentId=...&inspectionRecordId=...&thermographicId=...
-            composable("${NavRoutes.THERMAL_ANOMALY}?plantId={plantId}&equipmentId={equipmentId}&inspectionRecordId={inspectionRecordId}&thermographicId={thermographicId}") { backStackEntry ->
+            // Query-style route to avoid path matching issues: thermal_anomaly?plantId=...&equipmentId=...&inspectionRecordId=...&thermographicId=...&parentRecordId=...&type=...
+            composable("${NavRoutes.THERMAL_ANOMALY}?plantId={plantId}&equipmentId={equipmentId}&inspectionRecordId={inspectionRecordId}&thermographicId={thermographicId}&parentRecordId={parentRecordId}&type={type}") { backStackEntry ->
                 val plantIdArg = backStackEntry.arguments?.getString("plantId")
                 val equipmentIdArg = backStackEntry.arguments?.getString("equipmentId")
                 val inspectionRecordIdArg = backStackEntry.arguments?.getString("inspectionRecordId")
                 val thermographicIdArg = backStackEntry.arguments?.getString("thermographicId")
+                val parentRecordIdArg = backStackEntry.arguments?.getString("parentRecordId")
+                val typeArg = backStackEntry.arguments?.getString("type")
                 fun parseUuidOrNull(s: String?): UUID? = try { if (s == null || s == "null") null else UUID.fromString(s) } catch (_: Exception) { null }
                 val plantId = parseUuidOrNull(plantIdArg)
                 val equipmentId = parseUuidOrNull(equipmentIdArg)
                 val inspectionRecordId = parseUuidOrNull(inspectionRecordIdArg)
                 val thermographicId = parseUuidOrNull(thermographicIdArg)
-                ThermalAnomalyForm(plantId, equipmentId, inspectionRecordId, thermographicId, navController)
+                val parentRecordId = parseUuidOrNull(parentRecordIdArg)
+                val type = typeArg?.let { ThermographicRecordType.valueOf(it) }
+                ThermalAnomalyForm(plantId, equipmentId, inspectionRecordId, thermographicId, navController, parentRecordId = parentRecordId, initialType = type)
             }
 
             composable(NavRoutes.SETTINGS) {
