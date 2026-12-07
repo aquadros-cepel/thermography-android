@@ -5,7 +5,6 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import com.tech.thermography.android.data.local.AppDatabase
-import com.tech.thermography.android.data.local.dao.ThermographicRecordWithChildren
 import com.tech.thermography.android.data.local.dao.ThermographicRecordWithRelations
 import com.tech.thermography.android.data.local.entity.ThermographicRecordEntity
 import com.tech.thermography.android.data.local.entity.enumeration.RecordSyncStatus
@@ -58,7 +57,7 @@ class ThermographicRecordRepository @Inject constructor(
         return thermographicRecordDao.getThermographicRecordWithRelations(id)
     }
 
-    suspend fun insertThermographicRecord(context: Context, record: ThermographicRecord) {
+    suspend fun insertThermographicRecord(context: Context, record: ThermographicRecordEntity) {
         // Persiste a imagem localmente antes de salvar para garantir acesso posterior
         persistThermogramImageLocally(record.thermogramId)
         record.thermogramRefId?.let { persistThermogramImageLocally(it) }
