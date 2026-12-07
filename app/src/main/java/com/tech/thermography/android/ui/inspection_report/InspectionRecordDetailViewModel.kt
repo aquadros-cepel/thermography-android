@@ -72,7 +72,7 @@ class InspectionRecordDetailViewModel @Inject constructor(
     private val statusOverrides = mutableMapOf<UUID, EquipmentInspectionStatus?>()
 
     fun updateEquipmentStatus(link: InspectionRecordGroupEquipmentEntity, status: EquipmentInspectionStatus) {
-        val updated = link.copy(status = status)
+        val updated = link.copy(status = status, syncStatus = RecordSyncStatus.EDITED)
         statusOverrides[link.id] = status
         _uiState.update { state ->
             state.copy(groupEquipments = state.groupEquipments.mapValues { (_, items) ->
@@ -232,7 +232,7 @@ class InspectionRecordDetailViewModel @Inject constructor(
                 val updatedGroup = group.copy(
                     finished = true,
                     finishedAt = now,
-                    syncStatus = if (group.syncStatus == RecordSyncStatus.NEW) RecordSyncStatus.NEW else RecordSyncStatus.EDITED
+                    syncStatus = RecordSyncStatus.EDITED
                 )
                 groupRepository.updateInspectionRecordGroup(updatedGroup)
 
@@ -251,7 +251,7 @@ class InspectionRecordDetailViewModel @Inject constructor(
                         statusOverrides[item.link.id] = newStatus
                         val updatedLink = item.link.copy(
                             status = newStatus,
-                            syncStatus = if (item.link.syncStatus == RecordSyncStatus.NEW) RecordSyncStatus.NEW else RecordSyncStatus.EDITED
+                            syncStatus = RecordSyncStatus.EDITED
                         )
                         groupEquipmentRepository.updateInspectionRecordGroupEquipment(updatedLink)
                     }
@@ -270,7 +270,7 @@ class InspectionRecordDetailViewModel @Inject constructor(
                 val updatedGroup = group.copy(
                     finished = false,
                     finishedAt = null,
-                    syncStatus = if (group.syncStatus == RecordSyncStatus.NEW) RecordSyncStatus.NEW else RecordSyncStatus.EDITED
+                    syncStatus = RecordSyncStatus.EDITED
                 )
                 groupRepository.updateInspectionRecordGroup(updatedGroup)
 
@@ -282,15 +282,15 @@ class InspectionRecordDetailViewModel @Inject constructor(
                     items.forEach { item ->
                         val currentStatus = item.link.status
                         val hasThermogram = item.anomalies.isNotEmpty()
-                        val newStatus: EquipmentInspectionStatus? = when {
+                        val newStatus = when {
                             hasThermogram -> currentStatus ?: EquipmentInspectionStatus.INSPECTED
-                            currentStatus == EquipmentInspectionStatus.INSPECTED -> null
-                            else -> currentStatus
+                            currentStatus == EquipmentInspectionStatus.INSPECTED ->null
+                            else -> currentStatus ?: null
                         }
                         statusOverrides[item.link.id] = newStatus
                         val updatedLink = item.link.copy(
                             status = newStatus,
-                            syncStatus = if (item.link.syncStatus == RecordSyncStatus.NEW) RecordSyncStatus.NEW else RecordSyncStatus.EDITED
+                            syncStatus = RecordSyncStatus.EDITED
                         )
                         groupEquipmentRepository.updateInspectionRecordGroupEquipment(updatedLink)
                     }
